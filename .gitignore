@@ -1,0 +1,9 @@
+# 공개용 AI DESK — 허용 파일만 올림 (결재 20261207-03)
+*
+!.gitignore
+!.nojekyll
+!index.html
+!robots.txt
+!data/
+data/*
+!data/public_data.js
