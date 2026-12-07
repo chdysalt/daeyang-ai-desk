@@ -28,7 +28,7 @@ body{background:radial-gradient(1200px 600px at 20% -10%,rgba(53,208,255,.08),tr
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--glow)}
 .hide-num .num{filter:blur(7px);user-select:none}
 /* 가리기: 숫자(.num) 외에 업무 내용이 드러나는 글자도 가림. 새 내용 칸을 만들면 여기에도 넣을 것 */
-.hide-num :is(.bcard .bn,.bcard .bl ul,.bcard .ba,#sit .bn,#sit .sit-s ul,#sit .ba,#belt,#sPipe b,.node .mt,.dyb,.co,.ml-t,.ml-h>span:not(.num)){filter:blur(7px);user-select:none}
+.hide-num :is(.bcard .bn,.bcard .bl ul,.bcard .ba,#sit .bn,#sit .sit-s ul,#sit .ba,#sPipe b,.node .mt,.dyb,.co,.ml-t,.ml-h>span:not(.num)){filter:blur(7px);user-select:none}
 .hide-num :is(.bcard ul,#sit .sit-s ul) li{pointer-events:none}
 /* header */
 header.top{display:flex;align-items:center;gap:8px 18px;padding:6px 16px;flex-wrap:wrap}
@@ -63,16 +63,6 @@ header.top{display:flex;align-items:center;gap:8px 18px;padding:6px 16px;flex-wr
 @keyframes blink{50%{opacity:.35}}
 .pill.run{border-color:rgba(255,84,112,.5);color:var(--txt)} .pill.run b{color:var(--acc)}
 .pipe b{color:var(--acc2)}
-/* wire */
-.wire{display:flex;align-items:center;gap:12px;margin-top:6px;padding:5px 12px;overflow:hidden}
-.wire .tag{flex:none;font:800 10px var(--mono);letter-spacing:2px;color:var(--alert);display:flex;align-items:center;gap:6px}
-.wire .track{overflow:hidden;flex:1;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
-.wire .belt{display:inline-flex;gap:28px;white-space:nowrap;animation:belt 60s linear infinite}
-.wire:hover .belt{animation-play-state:paused}
-@keyframes belt{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.ev{font:12px var(--mono);color:var(--dim)} .ev b{color:var(--txt);font-weight:600}
-.badge{display:inline-block;font:700 10px var(--mono);padding:1px 6px;border-radius:4px;margin-right:6px;border:1px solid}
-.b-info{color:#8a97b8;border-color:#3a4566} .b-ok{color:var(--ok);border-color:rgba(25,230,140,.4)} .b-warn{color:var(--warn);border-color:rgba(255,176,32,.4)} .b-alert{color:var(--alert);border-color:rgba(255,84,112,.5)} .b-rep{color:var(--acc2);border-color:rgba(53,208,255,.45)}
 /* reactor */
 .sec{margin-top:6px;padding:8px 12px}
 .sec-h{display:flex;align-items:baseline;gap:10px;margin-bottom:7px}
@@ -214,8 +204,6 @@ footer{color:var(--mute);font:10px var(--mono);text-align:center;margin:8px 0 4p
     <span class="pipe" id="sPipe"></span>
     <span style="margin-left:auto;color:var(--mute)" id="sGen"></span>
   </div>
-
-  <div class="wire panel"><span class="tag"><span class="dot"></span>LIVE WIRE</span><div class="track"><div class="belt" id="belt"></div></div></div>
 
   <section class="sec panel">
     <div class="sec-h"><span class="t"><i>◆</i> THE REACTOR</span><span class="d">— 조직도 · 모든 보고는 팀장 → AI본부 → 결재로 이어진다</span><span class="r" id="rInfo"></span></div>
@@ -393,18 +381,6 @@ function render() {
   $('#sPipe').innerHTML = `팀 <b>${T.length}</b> → 작동 <b>${act}</b> → 기한경고 <b>${alerts}</b> → 결재 <b>${OPS.ledger_total ?? 0}</b> → 보고 <b>${OPS.news.length}</b> · 스킬 <b>${OPS.skills ?? 0}</b> · 에이전트 <b>${OPS.agents ?? '-'}</b>`;
   $('#sGen').textContent = `공개판 · 현황 자료 ${OPS.generated}`;
   $('#rInfo').textContent = `팀 ${T.length} · 작동 ${act} · 경고 ${T.filter(t => t.status === 'ALERT').length}`;
-
-  // wire
-  const ev = [];
-  [['수입실적', (OPS.collect || {}).kcs], ['관세환율', (OPS.collect || {}).fx]].forEach(([n, s]) => { if (s && s.status && s.status !== 'ok') ev.push([s.status === 'fail' ? 'b-alert' : 'b-warn', 'DATA', `${n} ${s.status === 'fail' ? '수집 실패' : '일부 수집 실패'} <b>${esc(md(s.last_try))}</b> ${esc(s.msg).slice(0, 80)}`]); });
-  if (!FX.length || FX[FX.length - 1].d < fxWeek()) ev.push(['b-alert', 'DATA', `관세환율 <b>갱신 필요</b> (이번 주 ${fxWeek()} 적용분 없음)`]);
-  OPS.deadlines.forEach(d => { if (d.left != null && d.left < 0) ev.push(['b-alert', 'ALERT', `${d.team} · <b>${d.item}</b> ${-d.left}일 지남`]); else if (d.left != null && d.left <= 60) ev.push(['b-warn', 'D-' + d.left, `${d.team} · <b>${d.item}</b> (${d.due})`]); });
-  OPS.news.forEach(n => ev.push(['b-rep', 'REPORT', n.replace(/`[^`]+`/g, '').slice(0, 90)]));
-  OPS.ledger.slice(-5).reverse().forEach(l => ev.push(['b-ok', l.result, `<b>${l.no}</b> ${l.title.slice(0, 48)}`]));
-  OPS.log.slice(-4).reverse().forEach(l => ev.push(['b-info', 'JOB', l.slice(11, 60)]));
-  if (cur) CTRY.forEach(([c, n]) => { const [a] = sum(r => r.month === cur && r.country_code === c && r.hs_code === SOLAR), [b] = sum(r => r.month === prev && r.country_code === c && r.hs_code === SOLAR); ev.push(['b-info', 'SALT', `${n} 천일염 ${cur} <b>${a >= MIN_T ? fmt(a) + '톤' : a > 0 ? '1톤 미만' : '수입 없음'}</b>${a || b ? ' ' + pctTxt(pct(a, b)) : ''}`]); });
-  const html = ev.map(([c, t, s]) => `<span class="ev"><span class="badge ${c}">${t}</span>${s}</span>`).join('');
-  $('#belt').innerHTML = html + html;
 
   // top cards
   const C = [
